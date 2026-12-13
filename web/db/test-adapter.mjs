@@ -674,7 +674,23 @@ async function main() {
   {
     const A = GAME.ALCHEMY, sum = t => t.reduce((x, e) => x + e.p, 0), fail = a => a.table.find(e => e.n === 0).p;
     ok(A.every(a => Math.abs(sum(a.table) - 1) < 1e-9), '연금술 확률표 합 = 100%');
-    ok(fail(A[0]) > fail(A[1]) && fail(A[1]) > fail(A[2]) && fail(A[0]) <= 0.4, '꽝: 약불 > 중불 > 강불 (' + A.map(a => Math.round(fail(a) * 100) + '%').join(' · ') + ')');
+    const T = id => A.find(a => a.id === id), L = T('low'), M = T('mid'), H = T('high'), C = T('coal');
+    ok(fail(L) > fail(M) && fail(M) > fail(H) && fail(L) <= 0.4, '꽝: 약불 > 중불 > 강불 (' + [L, M, H].map(a => Math.round(fail(a) * 100) + '%').join(' · ') + ')');
+    // 🪵 숯불 — 골드 0 · 꽝은 가장 많지만 대박(💎100)이 있고, 어떤 불보다도 손해(마석을 골드로 쳐도)
+    const ev = a => a.table.reduce((x, e) => x + e.p * e.n, 0), STONE_G = 6500;   // 마석 1개 ≈ 6,500G(캡슐 💎1≈6.5만G 기준)
+    const costPerPrism = a => (a.stone * STONE_G + a.gold) / ev(a);
+    ok(C && C.gold === 0 && C.stone === 10, '🪵 숯불: 골드 없이 마석 10개');
+    ok(fail(C) > fail(L) && Math.max(...C.table.map(e => e.n)) === 100, '🪵 숯불: 꽝 ' + Math.round(fail(C) * 100) + '% (가장 많음) · 최고 칸 💎100');
+    ok([L, M, H].every(a => ev(C) / C.stone < ev(a) / a.stone), '🪵 숯불 마석당 기대 💎 ' + (ev(C) / C.stone).toFixed(3) + ' < 약·중·강불 (' + [L, M, H].map(a => (ev(a) / a.stone).toFixed(3)).join(' · ') + ')');
+    ok([L, M, H].every(a => costPerPrism(C) > costPerPrism(a)) && costPerPrism(C) > costPerPrism(H) * 1.2,
+      '🪵 숯불은 강불보다 손해 — 💎1개당 ' + Math.round(costPerPrism(C) / 1000) + '천G꼴 vs 강불 ' + Math.round(costPerPrism(H) / 1000) + '천G꼴');
+    // 실제로 돌리면 골드는 그대로, 마석만 10개 빠진다
+    const adb = { players: {}, parties: {}, log: [] }, ap = GAME.makePlayer('숯쟁이'); GAME.norm(ap);
+    ap.inv.items = { stone: 25 }; ap.gold = 0; adb.players.a = ap;
+    const r1 = GAME.alchemy(adb, 'a', 'coal');
+    ok(r1.ok && ap.inv.items.stone === 15 && ap.gold === 0, '🪵 숯불 연성 — 골드 0이어도 돌아가고 마석만 10개 빠짐 (' + r1.msg + ')');
+    const r2 = GAME.alchemy(adb, 'a', 'low');
+    ok(!r2.ok && /숯불/.test(r2.error), '골드 없으면 약불은 막히고 숯불을 안내');
   }
   // 💥 직업별 치명타 표 — 순위(확률: 전사>힐러>궁수>탱커 · 피해: 궁수>전사>힐러>탱커)와 화면 표가 같은지
   {

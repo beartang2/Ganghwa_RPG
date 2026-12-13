@@ -612,7 +612,7 @@ const ITEMS = {
   shard:    { id: 'shard',    emoji: '💠', name: '초월의 파편',   kind: 'mat',     desc: '몬스터 사냥 드랍 · 초월 승급 재료' },
   essence:  { id: 'essence',  emoji: '🌟', name: '초월의 정수',   kind: 'mat',     desc: '보스 레이드 확정 드랍 · 초월 승급 재료' },
   boxkey:   { id: 'boxkey',   emoji: '🗝️', name: '상자 열쇠',     kind: 'key',     desc: '몬스터 사냥 드랍 · 💎 프리즘 탭에서 상자 3개 중 하나를 골라 열어요' },
-  stone:    { id: 'stone',    emoji: '🔮', name: '마석',          kind: 'mat',     desc: '몬스터 사냥 드랍 · ⚗️ 연금술 재료(골드와 함께 넣어요)' },
+  stone:    { id: 'stone',    emoji: '🔮', name: '마석',          kind: 'mat',     desc: '몬스터 사냥 드랍 · ⚗️ 연금술 재료(골드와 함께 · 🪵 숯불은 마석만)' },
   hammer:   { id: 'hammer',   emoji: '🔨', name: '장인의 망치',   kind: 'use',     desc: '사용하면 장착한 무기의 장인의 기운 +50% (최대 100%)' },
   prismdye: { id: 'prismdye', emoji: '🫧', name: '프리즘 염색약', kind: 'use',     desc: '사용하면 닉네임이 프리즘 오로라색(흰빛 위로 하늘·보랏빛이 반짝이며 일렁임)이 돼요 · 프리즘 상점 전용 색' },
 };
@@ -883,7 +883,13 @@ const BOX_TABLE = [
 /* ⚗️ 연금술 — 꽝(잿더미)은 불이 셀수록 덜 나온다: 약불 40% · 중불 30% · 강불 20%.
  *  (예전엔 52~62% 라 40만G + 마석 40개를 넣고도 절반이 잿더미였다.) 대박 칸 확률은 그대로, 줄인 꽝은 가장 작은 당첨 칸으로.
  *  기대 💎: 약불 0.82 · 중불 3.04 · 강불 10.05 → 골드 효율은 약불, 마석 효율은 강불이 좋다(💎1개당 2.4만G·마석 6.1 / 3.3만G·4.9 / 4.0만G·4.0). */
+/* 🪵 숯불(2026-12) — 골드 없이 🔮 마석 10개만. 마석이 연금술 말고 쓸 데가 없어 쌓이는데, 다른 불은 골드(2만~40만)가 같이
+ *  들어가서 골드가 막히면 마석도 같이 막혔다 → '마석만 있으면 언제든' 돌리는 출구.
+ *  꽝 77% 로 자주 비지만 💎10(2.6%) · 💎30(0.35%) · 💎100(0.05%) 대박이 숨어 있다 — 판돈(≈💎1) 대비 최대 ×100(강불은 ×8).
+ *  기대 💎 0.735 → 💎1개당 마석 13.6개. 마석을 골드로 치면(≈6,500G · 캡슐 💎1≈6.5만G 기준) 💎1개당 ≈8.8만G 꼴이라
+ *  강불(≈6.6만G)·중불·약불보다 확실히 손해 — 골드가 있으면 다른 불이 낫고, 숯불은 골드 없이 마석을 털 때 쓴다. */
 const ALCHEMY = [
+  { id: 'coal', name: '숯불', emoji: '🪵',       stone: 10, gold: 0,      table: [{ p: 0.77, n: 0 }, { p: 0.14, n: 1 }, { p: 0.06, n: 3 },  { p: 0.026, n: 10 }, { p: 0.0035, n: 30 }, { p: 0.0005, n: 100 }] },
   { id: 'low',  name: '약불', emoji: '🔥',       stone: 5,  gold: 20000,  table: [{ p: 0.40, n: 0 }, { p: 0.47, n: 1 }, { p: 0.10, n: 2 },  { p: 0.025, n: 4 },  { p: 0.005, n: 10 }] },
   { id: 'mid',  name: '중불', emoji: '🔥🔥',     stone: 15, gold: 100000, table: [{ p: 0.30, n: 0 }, { p: 0.47, n: 3 }, { p: 0.175, n: 5 }, { p: 0.045, n: 10 }, { p: 0.01, n: 30 }] },
   { id: 'high', name: '강불', emoji: '🔥🔥🔥',   stone: 40, gold: 400000, table: [{ p: 0.20, n: 0 }, { p: 0.50, n: 8 }, { p: 0.23, n: 15 },  { p: 0.06, n: 30 },  { p: 0.01, n: 80 }] },
@@ -944,14 +950,14 @@ function alchemy(db, id, tierId) {
   const a = ALCHEMY.find(x => x.id === tierId);
   if (!a) return { ok: false, error: '불 세기를 고르세요.' };
   if (itemCount(p, 'stone') < a.stone) return { ok: false, error: '🔮 마석이 부족해요 (' + itemCount(p, 'stone') + '/' + a.stone + ') — 몬스터 사냥에서 나와요.' };
-  if (p.gold < a.gold) return { ok: false, error: '골드 부족! (필요 ' + a.gold.toLocaleString() + 'G / 보유 ' + p.gold.toLocaleString() + 'G)' };
+  if (p.gold < a.gold) return { ok: false, error: '골드 부족! (필요 ' + a.gold.toLocaleString() + 'G / 보유 ' + p.gold.toLocaleString() + 'G) — 🪵 숯불은 골드 없이 마석만 넣어요' };
   takeItem(p, 'stone', a.stone);
   p.gold -= a.gold; p.goldSpent = (p.goldSpent || 0) + a.gold;
   const e = rollTable(a.table);
   const n = gainPrism(p, e.n);
   bumpG(p, 'alch'); if (!e.n) bumpG(p, 'ash'); if (e === a.table[a.table.length - 1]) bumpG(p, 'alchJ');   // 칭호용
-  if (n >= 30) addLog(db, '⚗️ ' + p.nick + ' 연금술 대성공! 💎 프리즘 ' + n + '개');
-  return { ok: true, tier: a.id, prism: n, msg: n > 0 ? '⚗️ ' + a.name + ' 연금 성공! 💎 프리즘 +' + n : '💨 잿더미만 남았어요… (' + a.name + ')' };
+  if (n >= 30) addLog(db, '⚗️ ' + p.nick + ' ' + a.name + ' 연금술 대성공! 💎 프리즘 ' + n + '개');
+  return { ok: true, tier: a.id, prism: n, msg: n > 0 ? (n >= 30 ? '🎆 대박! ' : '⚗️ ') + a.name + ' 연금 성공! 💎 프리즘 +' + n : '💨 잿더미만 남았어요… (' + a.name + ')' };
 }
 // 🧸 캡슐 — 골드만 있으면 몇 번이든. 한 번에 최대 10번까지 묶어서 돌릴 수 있다.
 function capsule(db, id, times) {

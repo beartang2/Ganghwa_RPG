@@ -10,6 +10,7 @@ const PATCH = {
   version: '6',
   title: '🌌 초월 던전 · 💎 프리즘 업데이트',
   notes: [
+    '🪵 <b>연금술 숯불</b> — 골드 없이 🔮 마석 10개만 넣는 불이 생겼어요. 꽝이 77%로 자주 비지만 💎10 · 💎30 · <b>💎100</b> 대박이 숨어 있어요(판돈 대비 최대 ×100). 효율은 강불보다 낮아서, 골드가 모자랄 때 쌓인 마석을 털어 쓰는 용도예요',
     '🧭 <b>메뉴 정리</b> — 아래 탭 💎프리즘 → <b>🛒 상점</b>(골드 상점 · 💎 상점 · 상자 · 연금술 · 캡슐을 한 곳에), 🗡️사냥 → <b>사냥·싸움</b>. 상점 카드에서 염색약·망치·재련권을 <b>바로 사용</b>해요',
     '📢 <b>강화 결과는 무기 정보 아래 한 줄에</b> — 알림이 무기 그림을 가리지 않고, 연타해도 쌓이지 않고 그 자리에서 바뀌어요 · 🎟️ 패스 보상은 <b>패스 버튼에 빨간 점</b>(미션 창 아래에도 "받을 보상 n개") · 패스도 <b>모두 받기</b>, 열면 받을 칸으로 바로 이동',
     '✨ <b>편의</b> — ⚔️ 승률 50% 미만 싸움은 한 번 더 물어봐요(지면 골드 20%) · 🎯 미션 <b>모두 받기</b> · 📅 출석 안 했으면 빨간 점 · 🗡️ 사냥 횟수는 어디서나 <b>남은 횟수</b> · 🐉 보스 입장 조건을 ★로(무기 +300 → ★3) · 휴대폰 알림이 무기 이름·창 내용을 가리지 않게 · 대장간 아래 전적 카드',
@@ -766,11 +767,11 @@ function alchHTML(d) {
   h += '</div>';
   h += `<div class="alch-tiers" role="radiogroup" aria-label="불 세기">${tiers.map(t => `<button class="alch-tier t-${t.id}${t.id === a.id ? ' on' : ''}" data-alch-tier="${t.id}" role="radio" aria-checked="${t.id === a.id}">
       <span class="at-fire">${t.emoji}</span><b>${t.name}</b>
-      <span class="at-cost"><span class="${d.stones >= t.stone ? '' : 'short'}">🔮${t.stone}</span><span class="${d.gold >= t.gold ? '' : 'short'}">💰${manG(t.gold)}</span></span></button>`).join('')}</div>`;
+      <span class="at-cost"><span class="${d.stones >= t.stone ? '' : 'short'}">🔮${t.stone}</span>${t.gold ? `<span class="${d.gold >= t.gold ? '' : 'short'}">💰${manG(t.gold)}</span>` : '<span class="at-free">골드 0</span>'}</span></button>`).join('')}</div>`;
   h += `<div class="alch-odds">${a.table.map(e => `<span>${e.text.replace('💎 프리즘 ', '💎')} <b>${pct(e.p)}</b></span>`).join('')}</div>`;
   h += `<button class="btn primary big alch-go" data-alch="${a.id}" ${can ? '' : 'disabled'}>⚗️ ${a.name}로 연성하기</button>`;
   if (res) h += `<div class="prism-result${res.prism > 0 ? ' ok' : ''}${res.fresh ? ' pz-late' : ''}">${esc(res.msg)}</div>`;
-  else h += '<p class="hint pz-hint" style="margin-top:8px">🔮 마석과 💰 골드를 함께 넣고 끓여요. 불이 셀수록 <b>마석</b> 하나당 기대값은 높고 <b>골드</b> 하나당 기대값은 낮아요.</p>';
+  else h += '<p class="hint pz-hint" style="margin-top:8px">🔮 마석과 💰 골드를 함께 넣고 끓여요. 불이 셀수록 <b>마석</b> 하나당 기대값은 높고 <b>골드</b> 하나당 기대값은 낮아요. 🪵 <b>숯불</b>은 골드 없이 마석만 — 자주 비지만 💎100 대박이 숨어 있어요.</p>';
   return h;
 }
 // 도가니 그림 안의 한 점(viewBox 좌표) → 무대(.alch-stage) 기준 좌표
@@ -806,7 +807,7 @@ async function doAlchemy(tier) {
     const liq = alchPoint(stage, 110, 58), W = stage.clientWidth;
     const count = tier === 'high' ? 7 : tier === 'mid' ? 5 : 3;
     for (let k = 0; k < count; k++) {
-      const isStone = k % 2 === 0, size = isStone ? 26 : 24;
+      const isStone = tier === 'coal' || k % 2 === 0, size = isStone ? 26 : 24;   // 🪵 숯불은 마석만 퐁당
       const sx = W / 2 + (k % 2 ? 1 : -1) * (40 + Math.random() * Math.min(110, W / 2 - 30));
       const node = pPiece(layer, PA.icon(isStone ? { kind: 'item', item: 'stone' } : { kind: 'gold' }), 'alch-ing', sx, -10, size);
       const dx = liq.x - sx + (Math.random() - 0.5) * 50, dy = liq.y + 10;
@@ -846,6 +847,8 @@ async function doAlchemy(tier) {
       pSparkXY(lx, lyy, { sparkColor: big ? PRISM_RAINBOW : TIER_SPARK[3], sparkCount: big ? 22 : 14, sparkRadius: big ? 110 : 76, sparkSize: 12, shape: 'star', ring: true, gravity: 0.3, duration: 760, glow: 1 });
       pShake(run, el('panel'), big ? 1.6 : 0.7);
       if (big) pPrismBurst(st, { size: Math.min(440, window.innerWidth * 0.98), intensity: 2.6 });
+      // 🎆 💎30 이상(숯불·강불 대박): 분광이 한 번 더 터지고 길게 울린다
+      if (r.prism >= 30) setTimeout(() => { if (pLive(run)) { pPrismBurst(st, { size: Math.min(520, window.innerWidth), intensity: 3.2 }); sfx('guaranteed'); vibe([40, 60, 120]); } }, 420);
       // 결정이 분수처럼 솟았다가 흩어져 떨어진다(개수 = 받은 프리즘, 최대 16)
       const n = Math.min(16, Math.max(3, r.prism));
       for (let k = 0; k < n; k++) {
