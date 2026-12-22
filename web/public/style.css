@@ -201,7 +201,13 @@ body.loading-on #globalLoading{opacity:1}
     radial-gradient(45% 30% at 50% 102%,rgba(255,122,26,.42),transparent 70%),
     linear-gradient(180deg,#120e0b,#18120e);
   box-shadow:inset 0 8px 18px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,150,60,.12);transition:background .4s}
-.weapon-art{height:172px;display:flex;align-items:center;justify-content:center}
+.weapon-art{height:172px;display:flex;align-items:center;justify-content:center;
+  /* 상자만 위아래 56px · 좌우 48px 넓힌다(같은 크기 음수 마진이라 자리·크기는 그대로). 사파리는 filter(강화 충전·성공·실패 연출)를
+     이 상자 안쪽까지만 그려서, 칸 밖으로 나온 프리즘 후광·지팡이 끝·활 끝이 연출하는 동안 일자로 잘렸다(크롬은 안 잘림).
+     content-box 라 위·아래 화면별 height 규칙은 그림 높이 그대로. 넓힌 빈자리가 위쪽 장비 칩을 가로막지 않게 상자는 클릭을 통과시키고 그림만 받는다. */
+  box-sizing:content-box;padding:56px 48px;margin:-56px -48px;pointer-events:none}
+.weapon-art>*{pointer-events:auto}
+.weapon-art svg *{pointer-events:none}   /* 칸 밖으로 나온 후광·장식이 위쪽 장비 칩 탭을 가로채지 않게 — 그림 탭(대장간 이스터에그)은 svg 상자가 받는다 */
 .weapon-art svg{height:172px;width:auto;overflow:visible}
 .pf-weapon{display:flex;justify-content:center;margin:2px 0 6px;padding:8px 0;border-radius:12px;
   background:radial-gradient(55% 60% at 50% 100%,rgba(255,122,26,.16),transparent 70%),var(--bg2)}
@@ -218,8 +224,8 @@ body.loading-on #globalLoading{opacity:1}
 .enh-result{min-height:1.4em;margin-top:4px;font-size:13px;font-weight:800;line-height:1.4;color:var(--muted);text-align:center;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .enh-result.ok{color:var(--success)} .enh-result.bad{color:var(--danger)} .enh-result.info{color:#ffb35c}
-.enh-result.pop{animation:enhPop .28s ease-out}
-@keyframes enhPop{from{transform:scale(1.07);opacity:.35}to{transform:none;opacity:1}}
+.enh-result.pop{animation:enhLinePop .28s ease-out}   /* enhPop 은 무기 '팡' 연출 이름이라 따로 */
+@keyframes enhLinePop{from{transform:scale(1.07);opacity:.35}to{transform:none;opacity:1}}
 .weapon-panel.at-max .enh-result{display:none}   /* 비용은 강화 버튼 안으로 옮겼다(누르면 무슨 일이 일어나는지 버튼이 말한다) */
 .pity-wrap{width:100%;margin-top:6px}
 .pity-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
